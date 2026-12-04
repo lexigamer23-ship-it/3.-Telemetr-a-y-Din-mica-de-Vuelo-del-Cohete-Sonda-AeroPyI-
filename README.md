@@ -4,4 +4,4 @@ Integrantes del grupo 1:
 -Alejandro Fernández Fernández
 -Eduardo
 -Marcos
--Pablo
+-Pablo Gavela Gandolfo
