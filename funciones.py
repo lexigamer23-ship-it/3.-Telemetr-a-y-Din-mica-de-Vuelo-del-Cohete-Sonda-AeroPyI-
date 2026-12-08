@@ -119,25 +119,7 @@ def dibujar_apartado2(ax, voltaje_sensor, fuerza_real, m, c, v_eval, f_3v):
 
 #Apartado 3
 
-#------------------------------------------------------------------------------
-#función perfil_atmosferico
-#Esta función calcula la temperatura del aire que va notando el cohete a lo largo
-#de todo el vuelo. El enunciado nos dice que supongamos que la altura del cohete
-#crece de forma lineal con el tiempo, h(t) = 300·t (una aproximación para los
-#primeros instantes), así que primero se calcula la altura en cada instante de
-#t_vuelo multiplicando el vector de tiempos por 300. Después, como la tabla de la
-#atmósfera estándar del profesor (h_atm y T_atm, de datos.py) solo da la
-#temperatura cada 2000 m, se interpola la temperatura en todas esas alturas a la
-#vez con numpy.interp, que es lo que pide el enunciado. Por encima de la última
-#altura de la tabla (14000 m) np.interp deja la última temperatura, 216.65 K,
-#que coincide con la zona isoterma de la baja estratosfera. Al final escribe en la
-#terminal la altura y la temperatura al principio y al final del vuelo y la frase
-#con la interpretación física.
-#Recibe: el vector de tiempos de vuelo, las alturas de la tabla y las
-#temperaturas de la tabla.
-#Devuelve: el vector de alturas y el vector de temperaturas durante el vuelo
-#(también sirven para comparar con el apartado 4).
-#------------------------------------------------------------------------------
+
 def perfil_atmosferico(t_vuelo, h_atm, T_atm):
     #Empezamos calculando la altitud del vuelo suponiendo que aumenta de forma lineal con el tiempo
     h_vuelo = 300 * t_vuelo
@@ -161,20 +143,7 @@ def perfil_atmosferico(t_vuelo, h_atm, T_atm):
     return h_vuelo, T_vuelo
 
 
-#------------------------------------------------------------------------------
-#función dibujar_apartado3
-#Esta es la gráfica del apartado 3, la que llama la interfaz gráfica al pulsar el
-#botón del apartado 3. Dibuja en el eje que le pasa la interfaz cómo cambia la
-#temperatura que nota el cohete a lo largo del tiempo de vuelo (la curva que ha
-#calculado perfil_atmosferico) y, encima, los puntos de la tabla de la atmósfera
-#estándar puestos en el instante en que el cohete pasa por cada altura
-#(t = h/300), para que se vea que la curva pasa por los datos tabulados. También
-#escribe en la gráfica un texto resumen con la temperatura inicial y final. No
-#abre ninguna ventana nueva: dibuja en el eje de la interfaz.
-#Recibe: el eje (ax), el vector de tiempos, las alturas y temperaturas durante el
-#vuelo, y las alturas y temperaturas de la tabla.
-#Devuelve: nada, solo dibuja.
-#------------------------------------------------------------------------------
+
 def dibujar_apartado3(ax, t_vuelo, h_vuelo, T_vuelo, h_atm, T_atm):
     #Con ax.clear limpiamos la gráfica cada vez que cambiamos de apartado
     ax.clear()
