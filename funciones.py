@@ -139,17 +139,17 @@ def dibujar_apartado2(ax, voltaje_sensor, fuerza_real, m, c, v_eval, f_3v):
 #(también sirven para comparar con el apartado 4).
 #------------------------------------------------------------------------------
 def perfil_atmosferico(t_vuelo, h_atm, T_atm):
-    #calculo de la altitud
+    #Empezamos calculando la altitud del vuelo suponiendo que aumenta de forma lineal con el tiempo
     h_vuelo = 300 * t_vuelo
 
-    #interpolacion de la temperatura para conseguir la grafica
+    #Como el cohete solo toma datos cada 2000m, interpolamos los datos que tenemos con np.interp para "rellenar" los datos para cada instante.
     T_vuelo = np.interp(h_vuelo, h_atm, T_atm)
 
-    #resultados al principio y al final del vuelo
+    #Imprimimos por pantalla la altura inicial y final, con su respectiva temperatura
     print(f"Altitud inicial: {h_vuelo[0]:.1f} m -> Temperatura: {T_vuelo[0]:.2f} K")
     print(f"Altitud final: {h_vuelo[-1]:.1f} m -> Temperatura: {T_vuelo[-1]:.2f} K")
 
-    #interpretación física del resultado
+    #Imprimimos por pantalla la interpretación física de la evolución de la temperatura
     interpretacion = (
         "Interpretación física: La temperatura desciende linealmente en la troposfera "
         "hasta alcanzar la tropopausa (~11-12 km), donde se estabiliza en 216.65 K "
@@ -157,7 +157,7 @@ def perfil_atmosferico(t_vuelo, h_atm, T_atm):
     )
     print(interpretacion)
 
-    #return vectores. sirven para el Apartado 4
+    #La función nos devuelve dos vectores, h_vuelo y T_vuelo, que nos servirán para el apartado 4
     return h_vuelo, T_vuelo
 
 
@@ -179,21 +179,21 @@ def dibujar_apartado3(ax, t_vuelo, h_vuelo, T_vuelo, h_atm, T_atm):
     #Con ax.clear limpiamos la gráfica cada vez que cambiamos de apartado
     ax.clear()
 
-    #Aquí creamos los detalles de nuestar grafica (fondo, ejes, color...)
+    #Creamos los detalles de nuestar grafica (fondo, ejes, color...)
     ax.plot(t_vuelo, T_vuelo, color='tab:blue', linewidth=2, label='Temperatura interpolada T(t)')
 
-    # Aqui definimos el espacio de la gráfica, es decir hasta donde llega a representar (por ejemplo de 0 a 1000 m)
+    #Definimos el orden que representa la gráfica, (por ejemplo de 0-60s o 288.15-216.65 K)
     t_tabla = h_atm / 300.0
     ax.scatter(t_tabla, T_atm, color='tab:red', zorder=5, label='Datos tabulados atmósfera')
 
-    # 4. Formato de ejes, título y cuadrícula
+    #Escogemos el formato de ejes, cuadrícula...
     ax.set_title('Apartado 3: Evolución Térmica durante el Ascenso')
     ax.set_xlabel('Tiempo de vuelo t [s]')
     ax.set_ylabel('Temperatura ambiente T [K]')
     ax.grid(True, linestyle='--', alpha=0.6)
     ax.legend(loc='upper right')
 
-    # 5. Texto resumen para el dashboard (reporte numérico en la gráfica)
+    #Texto de resumen para el dashboard (reporte numérico en la gráfica)
     resumen = (
         f"T inicial (0 km): {T_vuelo[0]:.2f} K\n"
         f"T final ({h_vuelo[-1]/1000:.1f} km): {T_vuelo[-1]:.2f} K"
