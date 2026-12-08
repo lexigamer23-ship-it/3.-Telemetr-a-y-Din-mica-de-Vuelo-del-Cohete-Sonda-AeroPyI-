@@ -7,7 +7,7 @@ from funciones import (dibujar_apartado1, dibujar_apartado2, dibujar_apartado3,
 
 
 def vista_apartado1(ax, valor, resultados):
-    #si balance_masas no encontró solución única devuelve None y no hay nada que dibujar
+   
     if resultados['apartado1'] is None:
         ax.set_title('Apartado 1: Reacciones en la plataforma de lanzamiento')
         ax.text(0.5, 0.5, 'El sistema no tiene solución única',
