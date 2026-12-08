@@ -208,65 +208,35 @@ def dibujar_apartado3(ax, t_vuelo, h_vuelo, T_vuelo, h_atm, T_atm):
 gamma = 1.4      # [-]
 R_aire = 287.0   # [J/(kg K)]
 
-#------------------------------------------------------------------------------
-#función trapecio_acumulado
-#Esta función calcula la altura del cohete en cada instante del vuelo a partir de
-#su velocidad. La altura es la integral de la velocidad respecto del tiempo, y como
-#solo tenemos la velocidad medida en 1200 instantes (no una fórmula que integrar),
-#la integral se hace con el método del trapecio de la clase 18: entre cada dos
-#medidas seguidas se forma un trapecio cuya área es lo que sube el cohete en ese
-#intervalo. Para tener la altura en cada instante hay que ir sumando las áreas de
-#todos los trapecios anteriores (integral acumulada). Esa suma se hace de golpe
-#multiplicando una matriz triangular inferior de unos por el vector de áreas, igual
-#que en el apartado 6, así no hace falta ningún bucle.
-#Recibe: el vector de tiempos y el vector de velocidades (mismo tamaño).
-#Devuelve: un vector con la altura en cada instante (empieza en 0 m).
-#------------------------------------------------------------------------------
+"""Calcula la altura del cohete integrando su velocidad con el método del trapecio,
+sumando las áreas acumuladas con una matriz triangular de unos"""
 def trapecio_acumulado(tiempo, velocidad):
-    #tiempo entre dos medidas seguidas, como están equiespaciadas vale siempre lo mismo
+    #tiempo entre dos medidas seguidas, como están separadas uniformemente, vale siempre lo mismo
     paso_tiempo = tiempo[1] - tiempo[0]
     #área de cada trapecio usando el lado izquierdo velocidad[:-1] y el derecho velocidad[1:]
-    #así se calculan todos los trapecios a la vez, sin for
     areas_trapecios = paso_tiempo / 2 * (velocidad[:-1] + velocidad[1:])
-    #matriz triangular inferior de unos. Al multiplicarla por el vector de áreas,
-    #cada fila suma las áreas hasta esa posición, así tenemos la integral hasta ahí
+    # Al multiplicarla una matriz triangula inferior de unos por el vector de áreas,cada 
+    #fila suma las áreas hasta esa posición, así tenemos la integral hasta ahí
     matriz_triangular = np.tril(np.ones((len(areas_trapecios), len(areas_trapecios))))
     #se añade un 0 al principio porque en el primer punto todavía no hay área
     return np.append(0.0, matriz_triangular.dot(areas_trapecios))
 
-
-#------------------------------------------------------------------------------
-#función interpolacion_lineal
-#Esta función sirve para saber la temperatura del aire a cualquier altura. La tabla
-#de la atmósfera estándar que da el profesor solo tiene la temperatura cada 2000 m,
-#pero el cohete pasa por todas las alturas intermedias. Para cada altura del cohete
-#buscamos entre qué dos puntos de la tabla está (su tramo) y calculamos la
-#temperatura con el polinomio interpolador de Lagrange de dos puntos de la clase 15,
-#que es la recta que une esos dos puntos. Como la tabla va de 2000 en 2000 m, el
-#tramo se saca dividiendo la altura entre 2000 y quedándonos con la parte entera,
-#así se hace para todas las alturas a la vez. Si el cohete sube por encima de la
-#tabla (más de 14000 m) se le da la temperatura del último punto, 216.65 K, que es
-#lo correcto porque entre 11 y 20 km la temperatura de la atmósfera es constante.
-#Recibe: las alturas de la tabla, las temperaturas de la tabla y las alturas del
-#cohete en las que queremos saber la temperatura.
-#Devuelve: un vector con la temperatura en cada altura del cohete.
-#------------------------------------------------------------------------------
+"""Calcula la temperatura del aire a cada altura del cohete interpolando la tabla de la atmósfera
+con una recta, por encima de 14000 m deja 216.65 K."""
 def interpolacion_lineal(alturas_tabla, temperaturas_tabla, alturas_cohete):
-    #número de puntos de la tabla y separación entre ellos (todos están igual de separados)
+    #número de puntos de la tabla y separación entre ellos, mantienen la misma distancia entre ellos
     num_puntos_tabla = np.size(alturas_tabla)
     salto_altura = alturas_tabla[1] - alturas_tabla[0]
 
-    #copia de las alturas del cohete para no cambiar el vector original
+    #copia las alturas del cohete para no cambiar el vector original
     alturas_limitadas = np.copy(alturas_cohete)
-    #si alguna altura se sale de la tabla se le pone el valor del extremo
-    #(por encima de 14000 m la temperatura ya es constante, 216.65 K)
+    #si alguna altura se sale de la tabla se le pone el valor del extremo, por encima de 14.000 m la temperatura es constante a 216,65 kelvin
     alturas_limitadas[alturas_limitadas > alturas_tabla[-1]] = alturas_tabla[-1]
     alturas_limitadas[alturas_limitadas < alturas_tabla[0]] = alturas_tabla[0]
 
-    #tramo de la tabla en el que cae cada altura, como la tabla va de salto_altura en salto_altura
-    #basta con dividir y quedarnos con la parte entera
+    #tramo de la tabla en el que cae cada altura, como la tabla va de salto_altura en salto_altura, nos quedamos con la parte entera al dividir
     tramo = np.floor((alturas_limitadas - alturas_tabla[0]) / salto_altura).astype(int)
-    #el último punto de la tabla se calcula con el último tramo para no salirnos del vector
+    #el último punto de la tabla se calcula con el último tramo para no salirnos del vector 
     tramo[tramo > num_puntos_tabla - 2] = num_puntos_tabla - 2
 
     #alturas y temperaturas de los dos extremos del tramo de cada punto
@@ -277,104 +247,58 @@ def interpolacion_lineal(alturas_tabla, temperaturas_tabla, alturas_cohete):
             + temp_fin * (alturas_limitadas - altura_inicio) / (altura_fin - altura_inicio))
 
 
-#------------------------------------------------------------------------------
-#función numero_mach
-#Esta función junta los pasos anteriores para calcular el número de Mach del cohete
-#en todo el vuelo. El Mach es la velocidad del cohete dividida entre la velocidad
-#del sonido, pero la velocidad del sonido no es fija: depende de la temperatura del
-#aire, a = raíz(gamma*R*T), y la temperatura depende de la altura. Por eso primero
-#saca la altura integrando la velocidad (trapecio_acumulado), después la temperatura
-#a esa altura (interpolacion_lineal), luego la velocidad del sonido y por último el
-#Mach. Todo se hace con vectores, así que se calculan los 1200 instantes de una vez.
-#Recibe: el vector de tiempos y el vector de velocidades del cohete.
-#Devuelve: la altura, la temperatura, la velocidad del sonido y el Mach en cada
-#instante (cuatro vectores).
-#------------------------------------------------------------------------------
+"""Calcula el Mach del cohete en todo el vuelo. Saca la altura, la temperatura a esa altura,
+la velocidad del sonido a y divide la velocidad del cohete entre ella."""
 def numero_mach(tiempo, velocidad):
     #altura en cada instante integrando la velocidad con el trapecio
     altura = trapecio_acumulado(tiempo, velocidad)
     #temperatura del aire a esa altura sacada de la tabla de la atmósfera estándar
     temperatura = interpolacion_lineal(h_atm, T_atm, altura)
-    #velocidad del sonido a esa temperatura, a = raíz(gamma*R*T)
+    #velocidad del sonido a esa temperatura
     vel_sonido = np.sqrt(gamma * R_aire * temperatura)
-    #número de Mach, velocidad del cohete entre velocidad del sonido
+    #número de Mach
     mach = velocidad / vel_sonido
     #devuelve la altura, la temperatura, la velocidad del sonido y el Mach
     return altura, temperatura, vel_sonido, mach
 
-
-#------------------------------------------------------------------------------
-#función cruces_por_cero
-#Esta función busca los instantes en los que unos valores pasan por cero, que es lo
-#que hace falta para resolver la ecuación no lineal M(t) = Mach crítico (se le pasa
-#M(t) - Mach crítico y se buscan sus ceros). Como en el método de la bisección de la
-#clase 19, sabemos que hay un cero entre dos medidas seguidas si los valores cambian
-#de signo. Con máscaras de NumPy comparamos todos los intervalos a la vez y
-#separamos los cruces de subida (pasa de negativo a positivo, el cohete supera el
-#Mach crítico) y los de bajada (pasa de positivo a negativo, el cohete vuelve a estar
-#por debajo). Para saber el instante exacto dentro del intervalo se traza la recta
-#entre los dos puntos y se mira dónde corta el cero, como en el método de la secante.
-#Recibe: el vector de tiempos y el vector de valores de la función.
-#Devuelve: dos vectores, los instantes de los cruces de subida y los de bajada.
-#------------------------------------------------------------------------------
+"""Busca dónde el mach crítico cambia de signo, separando subidas y bajadas.Calcula el
+instante exacto de cada cruce con la recta entre los dos puntos"""
 def cruces_por_cero(tiempo, valores):
-    #instante y valor de la izquierda y de la derecha de cada intervalo
-    #así se comparan todos los intervalos a la vez, sin for
+    #instante y valor de la izquierda y de la derecha de cada intervalo así podemos comparar todos los intervalos a la vez
     tiempo_izq, tiempo_der = tiempo[:-1], tiempo[1:]
     valor_izq, valor_der = valores[:-1], valores[1:]
 
-    #máscaras de los intervalos donde la función cambia de signo, como en la bisección
     #subida: pasa de negativo a positivo / bajada: pasa de positivo a negativo
     mascara_subida = (valor_izq < 0) & (valor_der >= 0)
     mascara_bajada = (valor_izq >= 0) & (valor_der < 0)
 
-    #en cada intervalo se traza la recta entre los dos puntos (como en la secante)
-    #y se calcula dónde corta el cero
+    #en cada intervalo se traza la recta entre los dos puntosy se calcula dónde corta el cero
     tiempos_corte = tiempo_izq - valor_izq * (tiempo_der - tiempo_izq) / (valor_der - valor_izq)
-    #devuelve solo los cortes de los intervalos donde de verdad cambia el signo
+    #devuelve solo los cortes de los intervalos donde cambia el signo
     return tiempos_corte[mascara_subida], tiempos_corte[mascara_bajada]
 
 
-#------------------------------------------------------------------------------
-#función resolver_apartado4
-#Esta es la función principal del apartado 4. Con los datos de vuelo del profesor
-#(t_vuelo y v_vuelo, sacados de datos.py) calcula el Mach del cohete en todo el vuelo
-#con numero_mach y después busca los instantes en los que el Mach es igual al Mach
-#crítico con cruces_por_cero. El enunciado pide el instante t_c en el que el cohete
-#alcanza Mach 1.2, que es el primer cruce de subida, pero también devolvemos el de
-#bajada porque el cohete acelera, supera ese Mach y luego frena por debajo de él.
-#Recibe: el Mach crítico que queremos buscar (el Slider de la GUI lo cambia).
-#Devuelve: la altura, la temperatura, la velocidad del sonido, el Mach, los
-#instantes de subida y los instantes de bajada.
-#------------------------------------------------------------------------------
+"""Calcula el mach en todo el vuelo y busca cuándo vale el mach crítico.
+Devuelve el cruce de subida y el de bajada cuando el cohete frena"""
 def resolver_apartado4(mach_critico):
     #altura, temperatura, velocidad del sonido y Mach en todo el vuelo
     altura, temperatura, vel_sonido, mach = numero_mach(t_vuelo, v_vuelo)
-    #instantes en los que mach - mach_critico pasa por cero, es decir, cuando mach = mach_critico
+    #instantes en los que mach = mach_critico, por lo que pasa por el 0
     tiempo_subida, tiempo_bajada = cruces_por_cero(t_vuelo, mach - mach_critico)
-    #devuelve todo para poder usarlo en los print y en la gráfica
+    #devuelve todo 
     return altura, temperatura, vel_sonido, mach, tiempo_subida, tiempo_bajada
 
 
-#------------------------------------------------------------------------------
-#función interpretacion_apartado4
-#Esta función escribe la frase que explica el sentido físico del resultado, que es
-#lo que pide el enunciado además de los números. Mira si el cohete llega al Mach
-#crítico o no, y si llega, cuánto tiempo va por encima de él. También indica si en
-#ese tramo el cohete va más rápido que el sonido (supersónico, si el Mach crítico es
-#1 o más) o cerca de la velocidad del sonido (transónico, si es menor que 1).
-#Recibe: el vector de Mach, los instantes de subida y de bajada y el Mach crítico.
-#Devuelve: un texto con la interpretación, para imprimirlo en la terminal.
-#------------------------------------------------------------------------------
+"""Escribe la frase con el sentido físico del resultado: si el cohete llega al Mach crítico,
+cuánto tiempo va por encima y si es supersónico (Mach ≥ 1) o transónico (Mach < 1) """
 def interpretacion_apartado4(mach, tiempo_subida, tiempo_bajada, mach_critico):
-    #se redondea el Mach crítico porque el Slider a veces da valores como 1.2000000000000002
+    #se redondea el Mach crítico porque el Slider a veces da valores con muchos decimales
     mach_critico = round(mach_critico, 2)
     #si no hay cruce de subida, el cohete nunca llega al Mach crítico
     if np.size(tiempo_subida) == 0:
         return (f"Como el Mach máximo del cohete es {round(np.max(mach), 3)}, que es menor que {mach_critico}, "
                 f"el cohete nunca llega a ir tan rápido.")
-    #si el Mach crítico es mayor o igual que 1, por encima de él el cohete va más rápido que el sonido
-    #si es menor que 1, el cohete va un poco más lento que el sonido (transónico)
+    #si el Mach crítico es mayor o igual que 1, por encima de él el cohete va más rápido que el sonido y si es menor que 1, el cohete va un poco más lento que el sonido (transónico)
     if mach_critico >= 1:
         regimen = "va más rápido que el sonido (supersónico)"
     else:
@@ -389,16 +313,8 @@ def interpretacion_apartado4(mach, tiempo_subida, tiempo_bajada, mach_critico):
             f"hasta el final, y en ese tiempo {regimen}.")
 
 
-#------------------------------------------------------------------------------
-#función mostrar_resultados_apartado4
-#Esta función es la que se llama desde main.py para enseñar en la terminal los
-#resultados del apartado 4. Resuelve el apartado para el Mach crítico que se le pasa
-#y escribe el Mach máximo que alcanza el cohete y cuándo, el instante t_c en el que
-#llega al Mach crítico, el instante en el que vuelve a bajar de él y, al final, la
-#frase con la interpretación física que da interpretacion_apartado4.
-#Recibe: el Mach crítico (en el enunciado, 1.2).
-#Devuelve: nada, solo escribe los resultados por pantalla.
-#------------------------------------------------------------------------------
+"""Escribe en la terminal el Mach máximo,los instantes en que el cohete pasa 
+y vuelve a bajar del Mach crítico y la interpretación física"""
 def mostrar_resultados_apartado4(mach_critico):
     #resuelve el apartado con el Mach crítico que le pasamos
     altura, temperatura, vel_sonido, mach, tiempo_subida, tiempo_bajada = resolver_apartado4(mach_critico)
@@ -416,18 +332,8 @@ def mostrar_resultados_apartado4(mach_critico):
     print(interpretacion_apartado4(mach, tiempo_subida, tiempo_bajada, mach_critico))
 
 
-#------------------------------------------------------------------------------
-#función dibujar_apartado4
-#Esta es la gráfica del apartado 4, la que llama la interfaz gráfica cuando se pulsa
-#el botón del apartado 4 y cada vez que se mueve el Slider. Dibuja en el eje que le
-#pasa la interfaz la curva del Mach del cohete a lo largo del vuelo, una línea
-#horizontal discontinua con el Mach crítico y un punto rojo en cada cruce entre las
-#dos, que son los instantes que buscamos. Además pone encima de la gráfica un texto
-#con el Mach crítico, el Mach máximo y los instantes de los cruces, que cambia solo
-#al mover el Slider. No abre ninguna ventana nueva: dibuja en el eje de la interfaz.
-#Recibe: el eje donde dibujar (ax) y el Mach crítico que marca el Slider.
-#Devuelve: nada, solo dibuja.
-#------------------------------------------------------------------------------
+"""dibuja el match en función del tiempo, la línea del Mach crítico y los cruces,
+con los resultados que se  va actualizando al mover el Slider """
 def dibujar_apartado4(ax, mach_critico):
     #resuelve el apartado con el Mach crítico que marca el Slider
     altura, temperatura, vel_sonido, mach, tiempo_subida, tiempo_bajada = resolver_apartado4(mach_critico)
@@ -439,7 +345,7 @@ def dibujar_apartado4(ax, mach_critico):
     ax.plot(t_vuelo, mach, color='tab:blue', label='M(t) = v(t) / a(t)')
     ax.plot(t_vuelo, linea_mach_critico, color='r', linestyle='dashed',
             label='Mach crítico $M_c$')
-    #puntos rojos en los cruces, todos a la altura del Mach crítico
+    #puntos rojos en los cruces a la altura del Mach crítico
     ax.scatter(todos_los_cruces, mach_critico * np.ones(np.size(todos_los_cruces)), color='r', marker='o',
                s=80, label='Cruce $M(t) = M_c$')
     ax.set_title('Apartado 4: Búsqueda del régimen transónico')
@@ -450,8 +356,7 @@ def dibujar_apartado4(ax, mach_critico):
     ax.grid(linestyle='dashed')
     ax.legend(loc='upper right')
 
-    #texto con los resultados que se pone encima de la gráfica
-    #y se actualiza cada vez que se mueve el Slider
+    #texto con los resultados que se pone encima de la gráfica, se actualiza cada vez que se mueve el Slider
     texto = (f"M_c = {mach_critico:.2f}    M_max = {np.max(mach):.3f} "
              f"(t = {t_vuelo[np.argmax(mach)]:.2f} s)\n")
     if np.size(tiempo_subida) == 0:
