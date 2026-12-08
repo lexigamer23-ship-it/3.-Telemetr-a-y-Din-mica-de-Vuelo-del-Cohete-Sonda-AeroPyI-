@@ -4,8 +4,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from datos import (h_atm, T_atm, t_vuelo, v_vuelo,
-                   matriz_estatica, vector_cargas)
+from datos import (h_atm, T_atm, t_vuelo, v_vuelo, matriz_estatica, vector_cargas)
 
 
 #Apartado 1
