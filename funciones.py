@@ -68,23 +68,6 @@ def dibujar_apartado1(ax, A, solucion):
 
 #Apartado 2
 
-#------------------------------------------------------------------------------
-#función calibracion_motor
-#Esta función calibra el sensor de empuje del motor. El sensor piezoeléctrico de
-#la tobera no mide la fuerza directamente, sino un voltaje, y hay que saber qué
-#fuerza corresponde a cada voltaje. Con los datos de calibración del profesor
-#(voltaje_sensor y fuerza_real, sacados de datos.py) buscamos la recta de mejor
-#ajuste F(V) = m*V + c por mínimos cuadrados, es decir, la recta que hace mínimo
-#el error cuadrático entre la fuerza real y la que da la recta. Para hacerlo de
-#forma vectorial se monta la matriz A con una columna de voltajes y otra de unos
-#y se resuelve el sistema de ecuaciones normales (A^T·A)·[m, c] = A^T·F con
-#np.linalg.solve, como en la regresión lineal de la clase 16. Con la recta ya
-#calculada se estima el empuje para una lectura de 3.0 V y se escribe en la
-#terminal la recta, ese empuje y lo que significa la pendiente.
-#Recibe: los voltajes del sensor, las fuerzas reales y el voltaje que queremos
-#evaluar (3.0 V por defecto).
-#Devuelve: la pendiente m, la ordenada c y el empuje estimado para ese voltaje.
-#------------------------------------------------------------------------------
 def calibracion_motor(voltaje_sensor, fuerza_real, v_eval=3.0):
     # Ajuste por mínimos cuadrados de forma vectorial: F(V) = m*V + c
     # Matriz con columna de voltajes y columna de unos
@@ -106,18 +89,7 @@ def calibracion_motor(voltaje_sensor, fuerza_real, v_eval=3.0):
     return m, c, f_3v
 
 
-#------------------------------------------------------------------------------
-#función dibujar_apartado2
-#Esta es la gráfica del apartado 2, la que llama la interfaz gráfica al pulsar el
-#botón del apartado 2. Dibuja en el eje que le pasa la interfaz los datos
-#experimentales de calibración como puntos, la recta de ajuste que ha calculado
-#calibracion_motor por encima de ellos y un punto con el empuje estimado a 3.0 V.
-#También escribe en la esquina un recuadro con la pendiente, la ordenada y el
-#empuje a 3.0 V. No abre ninguna ventana nueva: dibuja en el eje de la interfaz.
-#Recibe: el eje (ax), los voltajes y fuerzas de calibración, la pendiente m, la
-#ordenada c, el voltaje evaluado y el empuje estimado en ese voltaje.
-#Devuelve: nada, solo dibuja.
-#------------------------------------------------------------------------------
+
 def dibujar_apartado2(ax, voltaje_sensor, fuerza_real, m, c, v_eval, f_3v):
     # Puntos de la recta de ajuste entre el voltaje mínimo y el máximo
     v_linea = np.linspace(np.min(voltaje_sensor), np.max(voltaje_sensor), 100)
@@ -493,23 +465,7 @@ def dibujar_apartado4(ax, mach_critico):
 
 #Apartado 5
 
-#------------------------------------------------------------------------------
-#función acelerometro_virtual
-#Esta función hace de acelerómetro: calcula la aceleración longitudinal del cohete
-#a partir de su velocidad, ya que la aceleración es la derivada de la velocidad
-#respecto del tiempo, a = dv/dt. Como solo tenemos la velocidad medida en 1200
-#instantes, la derivada se calcula con diferencias finitas (clase 17). En los
-#puntos interiores se usan diferencias centradas de segundo orden, que restan la
-#velocidad del punto siguiente y la del anterior y dividen entre el tiempo entre
-#ellos; así se calculan todos los puntos interiores a la vez con slicing, sin for.
-#En el primer punto no hay punto anterior, así que se usa la diferencia
-#adelantada, y en el último no hay siguiente, así que se usa la atrasada (las dos
-#de primer orden). Por último busca el instante de máxima aceleración, que es
-#cuando el motor da el empuje neto máximo, y lo escribe en la terminal.
-#Recibe: el vector de tiempos y el vector de velocidades (de datos.py).
-#Devuelve: el vector de aceleraciones, el instante de aceleración máxima y el valor
-#de esa aceleración máxima.
-#------------------------------------------------------------------------------
+
 def acelerometro_virtual(t_vuelo, v_vuelo):
     t = np.asarray(t_vuelo, dtype=float)
     v = np.asarray(v_vuelo, dtype=float)
@@ -536,18 +492,7 @@ def acelerometro_virtual(t_vuelo, v_vuelo):
     return a, t_max, a_max
 
 
-#------------------------------------------------------------------------------
-#función dibujar_apartado5
-#Esta es la gráfica del apartado 5, la que llama la interfaz gráfica al pulsar el
-#botón del apartado 5. Dibuja en el eje que le pasa la interfaz cómo cambia la
-#aceleración longitudinal del cohete a lo largo del vuelo, marca con un punto el
-#instante de aceleración máxima y escribe en la esquina un recuadro con el valor
-#de esa aceleración y el instante en que ocurre. No abre ninguna ventana nueva:
-#dibuja en el eje de la interfaz.
-#Recibe: el eje (ax), el vector de tiempos, el vector de aceleraciones, el
-#instante de aceleración máxima y el valor de la aceleración máxima.
-#Devuelve: nada, solo dibuja.
-#------------------------------------------------------------------------------
+
 def dibujar_apartado5(ax, t, a, t_max, a_max):
     ax.plot(t, a, label="Aceleración longitudinal a_long(t)")
     ax.scatter(
