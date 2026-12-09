@@ -57,7 +57,7 @@ def crear_interfaz(resultados, apartado_inicial='Apartado 4'):
     fig = plt.figure(figsize=(13, 7))
     fig.suptitle('AeroPy-I  ·  Telemetría y Dinámica de Vuelo')
 
-    #las tres zonas de la ventana: botones, gráfica y Slider
+    #botones, gráfica y Slider
     ax_radio = fig.add_axes([0.02, 0.35, 0.13, 0.35])
     ax = fig.add_axes([0.24, 0.22, 0.72, 0.66])
     ax_slider = fig.add_axes([0.30, 0.07, 0.55, 0.03])
@@ -67,8 +67,7 @@ def crear_interfaz(resultados, apartado_inicial='Apartado 4'):
     ax_radio.set_title('Apartado')
     radio = RadioButtons(ax_radio, nombres, active=nombres.index(apartado_inicial))
 
-    #apartado que se está viendo y Slider actual (en un diccionario para poder
-    #cambiarlos desde las funciones de abajo)
+    #apartado que se está viendo y Slider actual, en un diccionario para poder cambiarlos desde las funciones de abajo)
     estado = {'apartado': apartado_inicial, 'slider': None}
 
     #borra el eje principal y dibuja el apartado actual con el valor del Slider
@@ -77,8 +76,7 @@ def crear_interfaz(resultados, apartado_inicial='Apartado 4'):
         APARTADOS[estado['apartado']][0](ax, valor, resultados)
         fig.canvas.draw_idle()
 
-    #crea el Slider con la etiqueta y el rango del apartado, o lo esconde si no
-    #tiene; devuelve el valor inicial con el que hay que dibujar
+    #crea el Slider con la etiqueta y el rango del apartado, o lo esconde si no es necesario y devuelve el valor inicial con el que hay que dibujar
     def crear_slider(nombre):
         funcion, etiqueta, v_min, v_max, v_ini, paso = APARTADOS[nombre]
         ax_slider.clear()
@@ -93,7 +91,7 @@ def crear_interfaz(resultados, apartado_inicial='Apartado 4'):
         estado['slider'] = slider
         return v_ini
 
-    #al pulsar un botón: se cambia de apartado, se prepara su Slider y se dibuja
+    #al pulsar algun botón se cambia de apartado, se prepara el Slider y se dibuja
     def cambiar_apartado(nombre):
         estado['apartado'] = nombre
         redibujar(crear_slider(nombre))
