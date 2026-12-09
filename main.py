@@ -35,7 +35,7 @@ if __name__ == "__main__":
         "apartado6": altura_acumulada,
     }
 
-    # Unica ventana interactiva (guardar radio y slider en variables)
+    # Unica ventana interactiva
     fig, radio, slider = interfaz.crear_interfaz(resultados, 'Apartado 4')
 
     # block=True: la ventana se queda abierta hasta que se cierre
